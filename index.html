@@ -1058,6 +1058,7 @@
         padding: 9px 14px;
       }
     }
+  .tabs-row{overflow-x:auto;max-width:100%}#collection,#collection>*,.tools-grid>*,.tool-card>*{min-width:0;max-width:100%}.tool-name{overflow-wrap:anywhere}.tool-top{gap:4px;flex-wrap:wrap}
   </style>
 </head>
 <body>
@@ -1356,6 +1357,7 @@
   <!-- Toast -->
   <div class="toast" id="toastBox" role="status"></div>
 
+  <script src="tools.js"></script>
   <script>
     (function () {
       "use strict";
@@ -1942,7 +1944,7 @@
               <span class="tool-tag ${isVvip ? "vvip" : ""}">${isVvip ? "♛ VVIP" : tool.tag}</span>
             </div>
             <div class="tool-name">${tool.name}</div>
-            <span class="tool-status">SIAP</span>
+            <span class="tool-status">${window.OM && OM[tool.id] ? "SIAP" : "BELUM"}</span>
           </button>
         `;
       }
@@ -1985,80 +1987,9 @@
       }
 
       function openToolWorkbench(tool) {
-        showModal(
-          tool.name,
-          `${tool.cat.toUpperCase()} · ${tool.tag} · #${String(tool.id).padStart(2, "0")}`,
-          `
-            <p class="wb-desc">${tool.desc}</p>
-            <div class="wb-group">
-              <div class="wb-lbl">INPUT</div>
-              <textarea id="wbInput" class="wb-area" placeholder="${tool.placeholder || "Masukkan input..."}"></textarea>
-              <div class="wb-btns">
-                <button type="button" class="btn-primary" id="wbRun">Jalankan</button>
-                <button type="button" class="btn-secondary" id="wbSample">Contoh</button>
-                <button type="button" class="btn-secondary" id="wbCopy">Salin Hasil</button>
-              </div>
-              <div class="wb-lbl">OUTPUT</div>
-              <div class="wb-res" id="wbOut">Menunggu input untuk ${tool.name}...</div>
-            </div>
-          `
-        );
-
-        const inp = $("#wbInput");
-        const out = $("#wbOut");
-
-        $("#wbSample").onclick = () => {
-          inp.value = tool.placeholder || "ONYX MOTION";
-          $("#wbRun").click();
-        };
-
-        $("#wbCopy").onclick = () => copyToClipboard(out.textContent);
-
-        $("#wbRun").onclick = async () => {
-          const val = inp.value.trim();
-          const noInputNeeded = ["uuid", "password", "timestamp"].includes(tool.mode);
-
-          if (!val && !noInputNeeded) {
-            out.textContent = "Masukkan input terlebih dahulu atau tekan 'Contoh'.";
-            return;
-          }
-
-          if (tool.mode === "base64") {
-            try {
-              const dec = atob(val);
-              out.textContent = `Decoded:\n${dec}\n\nEncoded:\n${btoa(unescape(encodeURIComponent(val)))}`;
-            } catch (_) {
-              out.textContent = `Encoded:\n${btoa(unescape(encodeURIComponent(val)))}`;
-            }
-            return;
-          }
-
-          if (tool.mode === "password") {
-            const len = Math.min(64, Math.max(8, parseInt(val, 10) || 18));
-            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*";
-            const arr = new Uint32Array(len);
-            crypto.getRandomValues(arr);
-            out.textContent = Array.from(arr, (n) => chars[n % chars.length]).join("");
-            return;
-          }
-
-          if (tool.mode === "xml") {
-            out.textContent = `<?xml version="1.0" encoding="utf-8"?>\n<scene title="${tool.name}" width="1080" height="1920" fps="60">\n  <shape id="layer_1">\n    <source><![CDATA[${val}]]></source>\n  </shape>\n</scene>`;
-            return;
-          }
-
-          if (tool.mode === "url") {
-            try {
-              const u = new URL(val.startsWith("http") ? val : "https://" + val);
-              out.textContent = `Host  : ${u.hostname}\nPath  : ${u.pathname}\nQuery : ${u.search || "-"}\nStatus: Siap diproses (${tool.name})`;
-            } catch (_) {
-              out.textContent = `Diproses oleh ${tool.name}:\n${val}`;
-            }
-            return;
-          }
-
-          out.textContent = `[${tool.name}] Selesai diproses:\n${val}`;
-        };
+        showModal(tool.name, `${tool.cat.toUpperCase()} · ${tool.tag} · #${String(tool.id).padStart(2, "0")}`,
+          `<p class="wb-desc">${tool.desc}</p><div class="wb-res">Tool ini belum tersedia. Masih dalam pengerjaan.</div>`);
+        if (window.OM && OM[tool.id]) OM[tool.id](tool);
       }
 
       /* =====================================================================
@@ -2133,7 +2064,7 @@
               <div class="wb-lbl">DESKRIPSI MASALAH ATAU IDE FITUR</div>
               <textarea id="bugInput" class="wb-area" placeholder="Tulis kendala atau request tool baru di sini..."></textarea>
               <div class="wb-btns">
-                <button type="button" class="btn-primary" id="btnSendBug">Kirim Laporan</button>
+                <button type="button" class="btn-primary" id="btnSendBug">Salin Laporan</button>
               </div>
             </div>
           `
@@ -2144,8 +2075,7 @@
             notify("Isi laporan terlebih dahulu");
             return;
           }
-          hideModal();
-          notify("Laporan terkirim, terima kasih brok!");
+          copyToClipboard(msg);
         };
       }
 
